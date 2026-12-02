@@ -66,9 +66,16 @@ MESSAGES = {
     "my": {
         "start": (
             "🛡️ *{org}*\n\n"
-            "လွတ်လပ်သော အသိုင်းအဝိုင်း ဆိုက်ဘာလုံခြုံရေး ကာကွယ်မှုနှင့် တိုင်ကြားမှုစနစ် ဖြစ်ပါသည်။\n"
-            "လူတိုင်း တိုင်ကြားစာ ပေးပို့ခြင်း၊ Case အခြေအနေ စစ်ဆေးခြင်းနှင့် လုံခြုံရေးလမ်းညွှန်များ ဖတ်ရှုခြင်းတို့ကို ပြုလုပ်နိုင်ပါသည်။\n\n"
-            "ဘာသာစကား ပြောင်းရန် `/lang` သို့မဟုတ် အောက်ပါ ခလုတ်ကို နှိပ်ပါ။\n"
+            "မင်္ဂလာပါ *{name}* 👋\n"
+            "ကျွန်ုပ်သည် **TIA Bot** ဖြစ်ပါသည်။ အသိုင်းအဝိုင်းအတွင်း ဆိုက်ဘာလုံခြုံရေး ကာကွယ်မှုနှင့် "
+            "တိုင်ကြားစာများ လက်ခံစီမံပေးသော Bot ဖြစ်ပါသည်။\n\n"
+            "📌 *ဤ Bot ကို ဘာတွေအတွက် အသုံးပြုနိုင်သလဲ:*\n"
+            "• 🚨 *တိုင်ကြားစာ ပေးပို့ရန်:* လိမ်လည်မှု (Scam)၊ အကောင့်အတု၊ Phishing link၊ "
+            "မသင်္ကာဖွယ် Bot/Channel နှင့် အကောင့်လုံခြုံရေး ပြဿနာများကို တိုင်ကြားနိုင်ပါသည်။\n"
+            "• 🔎 *Case အခြေအနေ ကြည့်ရန်:* မိမိတင်သွင်းထားသော တိုင်ကြားချက်များနှင့် Case status ကို စစ်ဆေးနိုင်ပါသည်။\n"
+            "• 🛡️ *လုံခြုံရေး လမ်းညွှန်:* Telegram အကောင့် လုံခြုံစွာ ထားနည်း သတိပြုရန် အချက်များကို ဖတ်ရှုနိုင်ပါသည်။\n"
+            "• 👤 *အဖွဲ့ဝင် လျှောက်ထားရန်:* TIA အဖွဲ့တွင် ပါဝင်ရန် လျှောက်လွှာ တင်နိုင်ပါသည်။\n\n"
+            "🌐 ဘာသာစကား ပြောင်းရန် `/lang` သို့မဟုတ် အောက်ပါ ခလုတ်ကို နှိပ်ပါ။\n"
             "_T.I.A သည် လွတ်လပ်သော အဖွဲ့အစည်းဖြစ်ပြီး Telegram သို့မဟုတ် မည်သည့်အစိုးရအဖွဲ့အစည်းနှင့်မျှ သက်ဆိုင်မှု မရှိပါ။_"
         ),
         "lang_choose": "🌐 *ဘာသာစကား ရွေးချယ်ပါ (Choose Language)*:",
@@ -150,9 +157,15 @@ MESSAGES = {
     "en": {
         "start": (
             "🛡️ *{org}*\n\n"
-            "Independent community cyber-protection and reporting service.\n"
-            "Anyone can submit a report, check case status, or read safety guidelines.\n\n"
-            "Use `/lang` or the button below to switch language.\n"
+            "Hello *{name}* 👋\n"
+            "I am **TIA Bot**, a community cyber-protection and incident reporting bot.\n\n"
+            "📌 *What you can use this bot for:*\n"
+            "• 🚨 *Submit a Report:* Report scams/fraud, fake accounts, phishing links, "
+            "suspicious bots/channels, and account security issues.\n"
+            "• 🔎 *Check Case Status:* View your submitted reports and track case status.\n"
+            "• 🛡️ *Safety Guide:* Learn practical steps to keep your Telegram account safe.\n"
+            "• 👤 *Apply for Membership:* Apply to join T.I.A.\n\n"
+            "🌐 Use `/lang` or the button below to switch language.\n"
             "_T.I.A is independent and is not affiliated with Telegram or any government agency._"
         ),
         "lang_choose": "🌐 *Choose Language (ဘာသာစကား ရွေးပါ)*:",
@@ -239,17 +252,23 @@ def normalize_lang(lang: str | None) -> str:
 
 
 async def get_user_lang(user_id: int) -> str:
-    doc = await db.db.users.find_one({"user_id": user_id}, {"lang": 1})
-    return normalize_lang((doc or {}).get("lang"))
+    try:
+        doc = await db.db.users.find_one({"user_id": user_id}, {"lang": 1})
+        return normalize_lang((doc or {}).get("lang"))
+    except Exception:
+        return DEFAULT_LANG
 
 
 async def set_user_lang(user_id: int, lang: str) -> str:
     clean_lang = normalize_lang(lang)
-    await db.db.users.update_one(
-        {"user_id": user_id},
-        {"$set": {"user_id": user_id, "lang": clean_lang, "last_seen": db.utcnow()}},
-        upsert=True,
-    )
+    try:
+        await db.db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {"user_id": user_id, "lang": clean_lang, "last_seen": db.utcnow()}},
+            upsert=True,
+        )
+    except Exception:
+        pass
     return clean_lang
 
 
@@ -269,7 +288,10 @@ def is_founder(user_id: int) -> bool:
 
 
 async def member_record(user_id: int):
-    return await db.get_member(user_id)
+    try:
+        return await db.get_member(user_id)
+    except Exception:
+        return None
 
 
 async def is_staff(user_id: int) -> bool:
@@ -280,7 +302,10 @@ async def is_staff(user_id: int) -> bool:
 
 
 async def is_approved_member(user_id: int) -> bool:
-    return is_founder(user_id) or bool((await member_record(user_id)) or {}).get("approved")
+    if is_founder(user_id):
+        return True
+    member = await member_record(user_id)
+    return bool((member or {}).get("approved"))
 
 
 def user_label(user):
@@ -300,25 +325,32 @@ def language_keyboard() -> InlineKeyboardMarkup:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    existing = await db.db.users.find_one({"user_id": user.id}, {"lang": 1})
-    lang = normalize_lang((existing or {}).get("lang"))
-    await db.db.users.update_one(
-        {"user_id": user.id},
-        {
-            "$set": {
-                "user_id": user.id,
-                "username": user.username,
-                "first_name": user.first_name,
-                "lang": lang,
-                "last_seen": db.utcnow(),
-            }
-        },
-        upsert=True,
-    )
+    if not user or not update.effective_message:
+        return
+    lang = DEFAULT_LANG
+    try:
+        existing = await db.db.users.find_one({"user_id": user.id}, {"lang": 1})
+        lang = normalize_lang((existing or {}).get("lang"))
+        await db.db.users.update_one(
+            {"user_id": user.id},
+            {
+                "$set": {
+                    "user_id": user.id,
+                    "username": user.username,
+                    "first_name": user.first_name,
+                    "lang": lang,
+                    "last_seen": db.utcnow(),
+                }
+            },
+            upsert=True,
+        )
+    except Exception:
+        pass
     staff = await is_staff(user.id)
     member = await is_approved_member(user.id)
+    display_name = user.first_name or user_label(user)
     await update.effective_message.reply_text(
-        msg(lang, "start", org=ORGANIZATION_NAME),
+        msg(lang, "start", org=ORGANIZATION_NAME, name=display_name),
         parse_mode="Markdown",
         reply_markup=main_menu(member, staff, lang),
     )
@@ -326,6 +358,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def lang_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    if not user or not update.effective_message:
+        return
     if update.callback_query:
         await update.callback_query.answer()
     if context.args:
@@ -353,8 +387,9 @@ async def callback_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = await set_user_lang(q.from_user.id, chosen)
     staff = await is_staff(q.from_user.id)
     member = await is_approved_member(q.from_user.id)
+    display_name = q.from_user.first_name or user_label(q.from_user)
     await q.edit_message_text(
-        f"{msg(lang, 'lang_updated')}\n\n{msg(lang, 'start', org=ORGANIZATION_NAME)}",
+        f"{msg(lang, 'lang_updated')}\n\n{msg(lang, 'start', org=ORGANIZATION_NAME, name=display_name)}",
         parse_mode="Markdown",
         reply_markup=main_menu(member, staff, lang),
     )
